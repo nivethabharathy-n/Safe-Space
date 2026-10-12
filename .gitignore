@@ -1,0 +1,18 @@
+﻿# Python
+venv/
+__pycache__/
+*.pyc
+.env
+
+# Node
+node_modules/
+dist/
+
+# Data and models (check licences before committing)
+ml/data/
+ml/model_registry/
+*.db
+
+# OS/editor
+.DS_Store
+.vscode/
