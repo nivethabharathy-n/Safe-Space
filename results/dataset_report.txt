@@ -1,0 +1,16 @@
+sampled_rows: 100000
+after_dropping_ambiguous: 76960
+duplicates_removed: 287
+final_rows: 76673
+
+Label distribution (all):
+label
+non_harassing     69910
+insult             5554
+identity_abuse      743
+threat              238
+sexual              228
+
+Split sizes: train=53671 val=11501 test=11501
+
+Mean text length (chars): 289.4
