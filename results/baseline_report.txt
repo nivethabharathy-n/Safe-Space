@@ -1,0 +1,29 @@
+VALIDATION
+                precision    recall  f1-score   support
+
+ non_harassing      0.972     0.956     0.964     10487
+        insult      0.607     0.732     0.664       833
+identity_abuse      0.388     0.532     0.449       111
+        threat      0.429     0.250     0.316        36
+        sexual      0.300     0.088     0.136        34
+
+      accuracy                          0.931     11501
+     macro avg      0.539     0.512     0.506     11501
+  weighted avg      0.936     0.931     0.933     11501
+
+{"split": "validation", "accuracy": 0.931, "macro_f1": 0.5057, "weighted_f1": 0.9329, "ms_per_message": 0.0005}
+
+TEST
+                precision    recall  f1-score   support
+
+ non_harassing      0.971     0.955     0.963     10486
+        insult      0.593     0.702     0.643       833
+identity_abuse      0.417     0.607     0.495       112
+        threat      0.417     0.278     0.333        36
+        sexual      0.733     0.324     0.449        34
+
+      accuracy                          0.929     11501
+     macro avg      0.626     0.573     0.577     11501
+  weighted avg      0.936     0.929     0.932     11501
+
+{"split": "test", "accuracy": 0.9293, "macro_f1": 0.5766, "weighted_f1": 0.9317, "ms_per_message": 0.0005}

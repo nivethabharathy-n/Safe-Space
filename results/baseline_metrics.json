@@ -1,0 +1,16 @@
+{
+  "validation": {
+    "split": "validation",
+    "accuracy": 0.931,
+    "macro_f1": 0.5057,
+    "weighted_f1": 0.9329,
+    "ms_per_message": 0.0005
+  },
+  "test": {
+    "split": "test",
+    "accuracy": 0.9293,
+    "macro_f1": 0.5766,
+    "weighted_f1": 0.9317,
+    "ms_per_message": 0.0005
+  }
+}
