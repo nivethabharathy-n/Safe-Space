@@ -62,7 +62,7 @@ def analyze_conversation(body: ConversationRequest, request: Request):
         score, level = severity.message_severity(p.category, p.confidence)
         items.append({"category": p.category, "score": score, "sender": m.sender, "sent_at": m.sent_at, "text": m.text})
         results.append({"index": i, "sender": m.sender, "category": p.category, "confidence": p.confidence,
-                        "severity": level, "severity_score": score}3)
+                        "severity": level, "severity_score": score})
     c = ctx.analyse(items)
     worst = max(items, key=lambda it: it["score"])
     worst_pred = preds[items.index(worst)]

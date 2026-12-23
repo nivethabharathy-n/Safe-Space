@@ -92,3 +92,56 @@ class TransformerClassifier:
                 cat = lab
                 break
         return Prediction(category=cat, confidence=round(float(probs[cat]), 4), probabilities=probs)
+
+
+class OnnxClassifier(TransformerClassifier):
+    """Runs the exported ONNX model. Needs no torch, so it is small enough for serverless hosting."""
+
+    def load(self) -> bool:
+        try:
+            import numpy as np
+            import onnxruntime as ort
+            from tokenizers import Tokenizer
+
+            meta_path = self.model_dir / "safespace_meta.json"
+            if meta_path.exists():
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                self.labels = meta.get("labels", self.labels)
+                self.max_len = int(meta.get("max_len", self.max_len))
+            tok = Tokenizer.from_file(str(self.model_dir / "tokenizer.json"))
+            tok.enable_truncation(max_length=self.max_len)
+            tok.enable_padding(pad_id=tok.token_to_id("[PAD]"), pad_token="[PAD]")
+            session = ort.InferenceSession(str(self.model_dir / "model.onnx"), providers=["CPUExecutionProvider"])
+            outputs = session.get_outputs()[0].shape[-1]
+            if outputs != len(self.labels):
+                raise ValueError("model has %s outputs but %d labels" % (outputs, len(self.labels)))
+            self._np, self._tok, self._model = np, tok, session
+            self.error = None
+            log.info("ONNX model loaded from %s", self.model_dir)
+            return True
+        except Exception as exc:  # keep the API alive; report via /health
+            self._model = None
+            self.error = f"{type(exc).__name__}: {exc}"
+            log.error("model load failed: %s", self.error)
+            return False
+
+    def predict(self, texts: List[str]) -> List[Prediction]:
+        if not self.ready:
+            raise ModelNotReady(self.error or "model not loaded")
+        np = self._np
+        out: List[Prediction] = []
+        for i in range(0, len(texts), 32):
+            enc = self._tok.encode_batch(list(texts[i : i + 32]))
+            feed = {"input_ids": np.array([e.ids for e in enc], dtype=np.int64),
+                    "attention_mask": np.array([e.attention_mask for e in enc], dtype=np.int64)}
+            logits = self._model.run(None, feed)[0]
+            exp = np.exp(logits - logits.max(axis=-1, keepdims=True))
+            for row in (exp / exp.sum(axis=-1, keepdims=True)).tolist():
+                out.append(self._decide(row))
+        return out
+
+
+def make_classifier(model_dir: Path, thresholds: Optional[Dict[str, float]] = None) -> TransformerClassifier:
+    """Use model.onnx when it is present, otherwise the original torch model."""
+    cls = OnnxClassifier if (Path(model_dir) / "model.onnx").exists() else TransformerClassifier
+    return cls(model_dir, thresholds)

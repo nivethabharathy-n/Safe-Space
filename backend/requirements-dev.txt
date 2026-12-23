@@ -1,0 +1,13 @@
+# For your laptop only: running tests and exporting the model. Vercel does not read this file.
+fastapi
+pydantic
+uvicorn
+httpx
+pytest
+numpy
+onnxruntime
+onnx
+torch
+transformers
+tokenizers<1
+scikit-learn

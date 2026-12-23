@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.routes import router
 from app.core.config import Settings, get_settings
-from app.services.classifier import TransformerClassifier
+from app.services.classifier import make_classifier
 from app.services.store import Store
 
 logging.basicConfig(level=logging.INFO)
@@ -26,7 +26,7 @@ def create_app(settings: Settings = None, classifier=None) -> FastAPI:
 
     app = FastAPI(title=settings.app_name, version=settings.version, lifespan=lifespan)
     app.state.settings = settings
-    app.state.classifier = classifier or TransformerClassifier(settings.model_dir, settings.class_thresholds)
+    app.state.classifier = classifier or make_classifier(settings.model_dir, settings.class_thresholds)
     app.state.store = Store(settings.db_path, settings.store_events)
 
     app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_methods=["GET", "POST"],

@@ -16,7 +16,8 @@ class Settings:
     app_name: str = "Safe Space"
     version: str = "1.0.0"
     model_dir: Path = field(default_factory=lambda: Path(os.getenv("SAFESPACE_MODEL_DIR", BASE_DIR / "models" / "safespace_distilbert")))
-    db_path: Path = field(default_factory=lambda: Path(os.getenv("SAFESPACE_DB_PATH", BASE_DIR / "data" / "safespace.db")))
+    db_path: Path = field(default_factory=lambda: Path(os.getenv("SAFESPACE_DB_PATH",
+        "/tmp/safespace.db" if os.getenv("VERCEL") else BASE_DIR / "data" / "safespace.db")))
     admin_api_key: str = field(default_factory=lambda: os.getenv("ADMIN_API_KEY", ""))
     allowed_origins: list = field(default_factory=lambda: [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()])
     store_events: bool = field(default_factory=lambda: _bool("STORE_EVENTS", True))
