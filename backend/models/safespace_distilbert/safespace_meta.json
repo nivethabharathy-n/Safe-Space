@@ -1,0 +1,11 @@
+{
+  "labels": [
+    "non_harassing",
+    "insult",
+    "identity_abuse",
+    "threat",
+    "sexual"
+  ],
+  "max_len": 128,
+  "base_model": "distilbert-base-uncased"
+}

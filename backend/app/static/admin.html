@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safe Space Admin</title>
+<style>
+body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f6f1e9;color:#14303b}
+main{max-width:900px;margin:0 auto;padding:24px 16px}
+h1{margin:0 0 4px} p.sub{margin:0 0 20px;color:#5b6670}
+.row{display:flex;gap:8px;margin-bottom:20px}
+input{flex:1;padding:10px;border:1px solid #c9c1b2;border-radius:8px}
+button{padding:10px 16px;border:0;border-radius:8px;background:#14303b;color:#fff;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.card{background:#fffdf9;border:1px solid #e3dccf;border-radius:12px;padding:16px}
+.card b{display:block;font-size:30px}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.bar span.l{width:130px}.bar i{display:block;height:14px;background:#1f7a74;border-radius:4px}
+#err{color:#b8432b;margin-bottom:12px}
+</style></head><body><main>
+<h1>Safe Space administration</h1>
+<p class="sub">Aggregate numbers only. No message text is stored.</p>
+<div class="row"><input id="key" type="password" placeholder="Admin key"><button onclick="load()">Load statistics</button></div>
+<div id="err"></div><div id="out"></div>
+<script>
+function bars(title,obj){
+  const e=Object.entries(obj||{}); if(!e.length) return '<div class="card"><b style="font-size:16px">'+title+'</b>No data yet</div>';
+  const m=Math.max(...e.map(x=>x[1]));
+  return '<div class="card"><b style="font-size:16px">'+title+'</b>'+e.map(([k,v])=>
+    '<div class="bar"><span class="l">'+k+'</span><i style="width:'+Math.max(4,v/m*160)+'px"></i>'+v+'</div>').join('')+'</div>';
+}
+async function load(){
+  const err=document.getElementById('err'), out=document.getElementById('out'); err.textContent='';
+  try{
+    const r=await fetch('/api/admin/stats',{headers:{'X-Admin-Key':document.getElementById('key').value}});
+    if(!r.ok){err.textContent=r.status==401?'Wrong admin key.':(r.status==403?'Admin is disabled: set ADMIN_API_KEY on the server.':'Error '+r.status);out.innerHTML='';return;}
+    const s=await r.json();
+    const agree=s.feedback_agree_rate==null?'n/a':Math.round(s.feedback_agree_rate*100)+'%';
+    out.innerHTML='<div class="cards"><div class="card"><b>'+s.total_events+'</b>Analyses</div>'+
+      '<div class="card"><b>'+s.feedback_count+'</b>Feedback received</div>'+
+      '<div class="card"><b>'+agree+'</b>Users agreeing with the result</div></div>'+
+      '<div class="cards">'+bars('By category',s.by_category)+bars('By severity',s.by_severity)+bars('By type',s.by_kind)+
+      bars('Suggested corrections',s.suggested_corrections)+'</div>'+
+      '<div class="card"><b style="font-size:16px">Last 14 days</b>'+((s.daily||[]).map(d=>d.day+': '+d.count).join('<br>')||'No data yet')+'</div>';
+  }catch(e){err.textContent='Could not reach the server.';}
+}
+</script></main></body></html>

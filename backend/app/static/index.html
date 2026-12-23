@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safe Space</title>
+<style>
+:root{--ink:#14303b;--bg:#f6f1e9;--card:#fffdf9;--line:#e3dccf;--coral:#b8432b;--teal:#1f7a74}
+*{box-sizing:border-box}body{font-family:system-ui,Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+main{max-width:820px;margin:0 auto;padding:24px 16px 60px}
+h1{margin:0}p.sub{color:#5b6670;margin:4px 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+textarea{width:100%;min-height:90px;padding:10px;border:1px solid #c9c1b2;border-radius:8px;font:inherit}
+button{padding:9px 16px;border:0;border-radius:8px;background:var(--ink);color:#fff;cursor:pointer;font:inherit}
+button.alt{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.tabs button.on{background:var(--ink);color:#fff}
+.badge{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;color:#fff}
+.none{background:var(--teal)}.low{background:#a58b1b}.medium{background:#d27a1f}.high{background:var(--coral)}
+.warn{border:2px solid var(--coral);background:#fdeee8}
+.hidden{filter:blur(6px);user-select:none}
+ul{margin:6px 0 6px 20px;padding:0}li{margin:4px 0}small{color:#5b6670}
+.msg{display:flex;gap:6px;margin-bottom:6px}.msg input{flex:1;padding:8px;border:1px solid #c9c1b2;border-radius:8px;font:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style></head><body><main>
+<h1>Safe Space</h1>
+<p class="sub">Messages are screened before you read them. This is a research prototype and can be wrong.</p>
+<div class="tabs"><button id="t1" class="on" onclick="tab(1)">One message</button><button id="t2" onclick="tab(2)">A conversation</button></div>
+<div class="card" id="p1"><textarea id="one" maxlength="5000" placeholder="Paste a message you received..."></textarea>
+<div class="row" style="margin-top:8px"><button onclick="one()">Check message</button><small>Nothing you type is stored.</small></div></div>
+<div class="card" id="p2" style="display:none"><div id="msgs"></div>
+<div class="row"><button class="alt" onclick="addMsg()">Add message</button><button onclick="conv()">Check conversation</button></div></div>
+<div id="err" style="color:#b8432b"></div><div id="result"></div>
+<script>
+let lastEvent=null, lastText='';
+const $=id=>document.getElementById(id);
+function tab(n){$('p1').style.display=n==1?'':'none';$('p2').style.display=n==2?'':'none';$('t1').className=n==1?'on':'';$('t2').className=n==2?'on':'';$('result').innerHTML='';}
+function addMsg(v){const d=document.createElement('div');d.className='msg';d.innerHTML='<input placeholder="Sender (optional)" style="max-width:150px"><input placeholder="Message text">';$('msgs').appendChild(d);}
+for(let i=0;i<3;i++)addMsg();
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+async function post(url,body){
+  $('err').textContent='';
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(r.status==503){$('err').textContent='The model is not loaded on the server yet.';return null;}
+  if(!r.ok){$('err').textContent='Please enter valid text (1 to 5000 characters).';return null;}
+  return r.json();
+}
+function guide(g){return '<h3 style="margin:12px 0 4px">'+esc(g.headline)+'</h3>'+
+ (g.steps.length?'<b>What you can do</b><ul>'+g.steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>':'')+
+ (g.help_resources.length?'<b>Help</b><ul>'+g.help_resources.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>':'')+
+ '<b>Staying safe</b><ul>'+g.prevention.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul><small>'+esc(g.disclaimer)+'</small>';}
+function fb(){return lastEvent?'<div class="row" style="margin-top:12px"><small>Was this result right?</small><button class="alt" onclick="sendFb(true)">Yes</button><button class="alt" onclick="sendFb(false)">No</button><span id="fbs"></span></div>':'';}
+async function sendFb(ok){
+  const r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event_id:lastEvent,is_correct:ok})});
+  $('fbs').textContent=r.ok?'Thank you.':'Could not save feedback.';
+}
+async function one(){
+  const t=$('one').value; lastText=t; const j=await post('/api/analyze',{text:t}); if(!j)return; lastEvent=j.event_id;
+  let h='<div class="card '+(j.show_warning?'warn':'')+'"><span class="badge '+j.severity+'">'+j.severity.toUpperCase()+'</span> <b>'+j.category.replace('_',' ')+'</b> <small>score '+j.severity_score+'/100</small><p>'+esc(j.explanation.summary)+'</p>';
+  if(j.show_warning){h+='<p><b>Warning: this message may be harmful.</b> You do not have to read it.</p><div id="shown" class="hidden" style="padding:8px;border:1px dashed #999;border-radius:8px">'+esc(t)+'</div><button class="alt" style="margin-top:8px" onclick="document.getElementById(\'shown\').className=\'\';this.remove()">Show the message anyway</button>';}
+  h+=guide(j.guidance)+fb()+'</div>'; $('result').innerHTML=h;
+}
+async function conv(){
+  const rows=[...document.querySelectorAll('#msgs .msg')].map(d=>{const i=d.querySelectorAll('input');return{sender:i[0].value||null,text:i[1].value};}).filter(m=>m.text.trim());
+  const j=await post('/api/analyze-conversation',{messages:rows}); if(!j)return; lastEvent=j.event_id;
+  let h='<div class="card '+(j.show_warning?'warn':'')+'"><span class="badge '+j.overall_severity+'">'+j.overall_severity.toUpperCase()+'</span> <b>Whole conversation</b> <small>score '+j.overall_score+'/100</small><p>'+esc(j.explanation.summary)+'</p>';
+  h+='<b>Each message</b><ul>'+j.messages.map(m=>'<li>#'+(m.index+1)+(m.sender?' ('+esc(m.sender)+')':'')+': '+m.category.replace('_',' ')+' <span class="badge '+m.severity+'" style="font-size:12px;padding:1px 8px">'+m.severity+'</span></li>').join('')+'</ul>';
+  h+=guide(j.guidance)+fb()+'</div>'; $('result').innerHTML=h;
+}
+</script></main></body></html>

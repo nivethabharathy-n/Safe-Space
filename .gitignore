@@ -16,3 +16,6 @@ ml/model_registry/
 # OS/editor
 .DS_Store
 .vscode/
+
+# Large trained model file
+backend/models/safespace_distilbert/model.safetensors
